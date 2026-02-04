@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Outmore Living SKU Schema - Interactive BOM Explorer</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8f9fa;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, #2F5496 0%, #5B9BD5 100%);
+            border-radius: 12px;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 { margin: 0 0 10px 0; font-size: 2.5em; }
+        .header p { margin: 0; opacity: 0.9; }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .nav-tab {
+            background: #e9ecef;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .nav-tab:hover { background: #dee2e6; }
+        .nav-tab.active {
+            background: #2F5496;
+            color: white;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn {
+            background: #5B9BD5;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        .btn:hover { background: #4a8ac4; transform: translateY(-1px); }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+
+        /* Legend */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .legend-title { width: 100%; font-weight: 600; margin-bottom: 5px; }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .legend-color {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 18px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            user-select: none;
+            transition: background 0.2s;
+        }
+        .card-header:hover { background: #e9ecef; }
+        .card-header h2 {
+            margin: 0;
+            font-size: 1.3em;
+            color: #2F5496;
+            flex: 1;
+        }
+        .card-header .toggle {
+            font-size: 12px;
+            color: #666;
+            transition: transform 0.2s;
+        }
+        .card.collapsed .card-header .toggle { transform: rotate(-90deg); }
+        .card-body { padding: 20px; }
+        .card.collapsed .card-body { display: none; }
+
+        /* BOM Tree */
+        .bom-tree {
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 14px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .bom-node {
+            padding: 4px 0;
+        }
+        .bom-node-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .bom-node-header:hover { background: #e9ecef; }
+        .bom-node-toggle {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #666;
+            border-radius: 4px;
+            background: #dee2e6;
+            flex-shrink: 0;
+        }
+        .bom-node.collapsed .bom-node-toggle { background: #5B9BD5; color: white; }
+        .bom-node.no-children .bom-node-toggle { visibility: hidden; }
+        .bom-node-sku {
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+            color: white;
+        }
+        .bom-node-desc { color: #555; flex: 1; }
+        .bom-node-qty {
+            background: #e9ecef;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+        .bom-node-part {
+            color: #999;
+            font-size: 12px;
+        }
+        .bom-children {
+            margin-left: 28px;
+            padding-left: 16px;
+            border-left: 2px solid #dee2e6;
+        }
+        .bom-node.collapsed .bom-children { display: none; }
+
+        /* Category Colors */
+        .cat-finished { background: #2F5496; }
+        .cat-frame { background: #5B9BD5; }
+        .cat-cushion { background: #70AD47; }
+        .cat-core { background: #9DC3E6; color: #000 !important; }
+        .cat-shell { background: #A9D18E; color: #000 !important; }
+        .cat-heattech { background: #FFC000; color: #000 !important; }
+        .cat-cover { background: #7030A0; }
+        .cat-material { background: #F4B183; color: #000 !important; }
+        .cat-accessory { background: #00B0F0; }
+
+        /* Category Tags */
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .tag-finished { background: #2F5496; color: white; }
+        .tag-frame { background: #5B9BD5; color: white; }
+        .tag-cushion { background: #70AD47; color: white; }
+        .tag-core { background: #9DC3E6; color: #000; }
+        .tag-shell { background: #A9D18E; color: #000; }
+        .tag-heattech { background: #FFC000; color: #000; }
+        .tag-cover { background: #7030A0; color: white; }
+        .tag-kit { background: #FF6B6B; color: white; }
+        .tag-mto { background: #845EC2; color: white; }
+
+        /* Notes */
+        .note {
+            background: #e7f3ff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #5B9BD5;
+            font-size: 14px;
+        }
+        .note-warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+        }
+        .note-success {
+            background: #d4edda;
+            border-left-color: #28a745;
+        }
+        .note strong { color: #2F5496; }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        .data-table th {
+            background: #2F5496;
+            color: white;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 500;
+        }
+        .data-table td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .data-table tr:hover { background: #f8f9fa; }
+        .data-table .sku { font-family: monospace; color: #2F5496; font-weight: 500; }
+
+        /* Product Cards */
+        .product-card {
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .product-header {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+        }
+        .product-header:hover { background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%); }
+        .product-sku {
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: #2F5496;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+        .product-name { font-size: 16px; font-weight: 500; flex: 1; }
+        .product-part { color: #70AD47; font-weight: 600; }
+        .product-toggle { color: #666; }
+        .product-body { padding: 20px; display: none; }
+        .product-card.expanded .product-body { display: block; }
+        .product-card.expanded .product-toggle { transform: rotate(180deg); }
+
+        /* Mermaid Diagrams */
+        .diagram-container {
+            background: #fafafa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            overflow-x: auto;
+            border: 1px solid #e9ecef;
+        }
+
+        /* Grid Layout */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        /* SKU Pattern Box */
+        .pattern-box {
+            background: linear-gradient(135deg, #2F5496 0%, #5B9BD5 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+        }
+        .pattern-box code {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 18px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 30px;
+            color: #666;
+            border-top: 1px solid #e9ecef;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .nav-tab { padding: 10px 16px; font-size: 13px; }
+            .bom-children { margin-left: 15px; padding-left: 10px; }
+        }
+
+        /* SKU Tooltip Styles */
+        .sku-tooltip {
+            position: fixed;
+            background: #1a1a2e;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            max-width: 280px;
+            z-index: 10000;
+            pointer-events: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .sku-tooltip.visible { opacity: 1; }
+        .sku-tooltip .abbrev {
+            color: #5B9BD5;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .sku-tooltip .meaning {
+            color: #f0f0f0;
+        }
+        .sku-tooltip .arrow {
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid #1a1a2e;
+        }
+
+        /* Interactive SKU Display */
+        .sku-interactive {
+            font-family: 'SF Mono', Monaco, 'Courier New', monospace;
+            font-size: 18px;
+            font-weight: 600;
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .sku-part {
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: help;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .sku-part:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .sku-part.prefix { background: #2F5496; color: white; }
+        .sku-part.collection { background: #5B9BD5; color: white; }
+        .sku-part.product { background: #70AD47; color: white; }
+        .sku-part.finish { background: #F4B183; color: #333; }
+        .sku-part.fabric { background: #7030A0; color: white; }
+        .sku-part.settype { background: #FFC000; color: #333; }
+        .sku-part.seating { background: #00B0F0; color: white; }
+        .sku-part.component { background: #A9D18E; color: #333; }
+        .sku-part.brand { background: #FF6B6B; color: white; }
+        .sku-part.pattern { background: #845EC2; color: white; }
+        .sku-part.spec { background: #9DC3E6; color: #333; }
+        .sku-separator { color: #999; padding: 6px 2px; }
+
+        .sku-example-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            margin: 10px 0;
+            border: 1px solid #e9ecef;
+        }
+        .sku-example-label {
+            min-width: 140px;
+            font-weight: 600;
+            color: #2F5496;
+        }
+        .hover-hint {
+            background: #e7f3ff;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-size: 14px;
+            color: #2F5496;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .hover-hint::before {
+            content: "💡";
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Outmore Living SKU Schema</h1>
+        <p>Interactive BOM Explorer for Katana MRP | Version 5.0</p>
+    </div>
+
+    <div class="controls">
+        <button class="btn" onclick="expandAllTrees()">Expand All Trees</button>
+        <button class="btn btn-secondary" onclick="collapseAllTrees()">Collapse All Trees</button>
+        <button class="btn btn-secondary" onclick="expandAllCards()">Expand All Sections</button>
+        <button class="btn btn-secondary" onclick="collapseAllCards()">Collapse All Sections</button>
+    </div>
+
+    <div class="legend">
+        <div class="legend-title">Category Legend & Part Number Ranges</div>
+        <div class="legend-item"><div class="legend-color cat-finished"></div> Finished Goods (10000s)</div>
+        <div class="legend-item"><div class="legend-color cat-frame"></div> Frames (30000s)</div>
+        <div class="legend-item"><div class="legend-color cat-cushion"></div> Cushions (40000s)</div>
+        <div class="legend-item"><div class="legend-color cat-core"></div> Core Inserts (40500s)</div>
+        <div class="legend-item"><div class="legend-color cat-shell"></div> Shells (50000s)</div>
+        <div class="legend-item"><div class="legend-color cat-cover"></div> Covers (60000s)</div>
+        <div class="legend-item"><div class="legend-color cat-heattech"></div> Heat Tech (70000s)</div>
+        <div class="legend-item"><div class="legend-color cat-accessory"></div> Accessories (80000s)</div>
+        <div class="legend-item"><div class="legend-color cat-material"></div> Raw Materials</div>
+    </div>
+
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showTab('overview')">Overview</button>
+        <button class="nav-tab" onclick="showTab('seating')">Seating</button>
+        <button class="nav-tab" onclick="showTab('dining')">Dining</button>
+        <button class="nav-tab" onclick="showTab('cushions')">Cushions</button>
+        <button class="nav-tab" onclick="showTab('components')">Components</button>
+        <button class="nav-tab" onclick="showTab('heattech')">Heat Tech</button>
+        <button class="nav-tab" onclick="showTab('accessories')">Accessories</button>
+        <button class="nav-tab" onclick="showTab('fabrics')">Fabrics</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div id="overview" class="tab-content active">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>How the SKU System Works</h2>
+            </div>
+            <div class="card-body">
+                <div class="note">
+                    <strong>Configure-to-Order (CTO):</strong> Finished goods are NOT pre-built inventory. When a customer orders on Shopify, Katana creates a Make-to-Order production run combining the right frame + cushions + power bars.
+                </div>
+
+                <h3>The Hierarchy</h3>
+                <div class="diagram-container">
+                    <pre class="mermaid">
+flowchart TB
+    subgraph L1["Level 1: Finished Goods"]
+        FG["SOL-LCH-NTK-CBN-ST1<br/>Make-to-Order"]
+    end
+
+    subgraph L2["Level 2: Major Components"]
+        FR["FR-SOL-LCH-NT<br/>Frame"]
+        CSH["CSH-LS-SEAT-CBN<br/>Cushion"]
+        HT["HT-PB-G1R-151<br/>Power Bar Kit"]
+    end
+
+    subgraph L3["Level 3: Subassemblies"]
+        SHL["SHL-LS-SEAT-CBN<br/>Shell"]
+        COR["COR-LS-SEAT<br/>Core Insert"]
+        CHG["HT-CHG-ADPT-90<br/>Charger"]
+    end
+
+    subgraph L4["Level 4: Raw Materials"]
+        FAB["FAB-SUN-SPTM-CBN<br/>Fabric"]
+        FOM["FOM-LS-SEAT<br/>Foam"]
+        GPH["HT-GPH-LS-SEAT-G1<br/>Heating Element"]
+    end
+
+    FG --> FR
+    FG --> CSH
+    FG --> HT
+
+    CSH --> SHL
+    CSH --> COR
+    HT --> CHG
+
+    SHL --> FAB
+    COR --> FOM
+    COR --> GPH
+
+    style FG fill:#2F5496,color:#fff
+    style FR fill:#5B9BD5,color:#fff
+    style CSH fill:#70AD47,color:#fff
+    style HT fill:#FFC000,color:#000
+    style SHL fill:#A9D18E,color:#000
+    style COR fill:#9DC3E6,color:#000
+    style CHG fill:#FFE699,color:#000
+    style FAB fill:#F4B183,color:#000
+    style FOM fill:#F4B183,color:#000
+    style GPH fill:#FFC000,color:#000
+                    </pre>
+                </div>
+
+                <h3>Interactive SKU Explorer</h3>
+                <div class="hover-hint">Hover over any abbreviation below to see what it means!</div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Finished Good:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="SOL" data-meaning="Solerno Collection">SOL</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part product" data-abbrev="LCH" data-meaning="Lounge Chair">LCH</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part finish" data-abbrev="NTK" data-meaning="Natural Teak (wood finish)">NTK</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part fabric" data-abbrev="CBN" data-meaning="Carbon (Sunbrella Spectrum Carbon fabric)">CBN</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part settype" data-abbrev="ST1" data-meaning="Set Type 1 (Standard foam back)">ST1</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Frame:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="FR" data-meaning="Frame">FR</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part collection" data-abbrev="SOL" data-meaning="Solerno Collection">SOL</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part product" data-abbrev="SOF" data-meaning="Sofa (3-seater)">SOF</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part finish" data-abbrev="NT" data-meaning="Natural Teak">NT</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Cushion:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="CSH" data-meaning="Cushion (complete assembly)">CSH</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part seating" data-abbrev="LS" data-meaning="Lounge Seating">LS</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part component" data-abbrev="SEAT" data-meaning="Seat cushion position">SEAT</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part fabric" data-abbrev="IND" data-meaning="Indigo (Sunbrella Spectrum Indigo)">IND</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Shell:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="SHL" data-meaning="Shell (fabric cover)">SHL</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part seating" data-abbrev="LS" data-meaning="Lounge Seating">LS</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part component" data-abbrev="PILB" data-meaning="Pillow Back (used in ST2 configs)">PILB</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part fabric" data-abbrev="DOV" data-meaning="Dove (Sunbrella Spectrum Dove)">DOV</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Core Insert:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="COR" data-meaning="Core Insert (heated interior)">COR</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part seating" data-abbrev="LS" data-meaning="Lounge Seating">LS</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part component" data-abbrev="BACK" data-meaning="Back cushion position">BACK</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Heat Tech:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="HT" data-meaning="Heat Tech (powered/heating products)">HT</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part product" data-abbrev="PB" data-meaning="Power Bar (battery unit)">PB</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part spec" data-abbrev="G1R" data-meaning="Generation 1 Refresh">G1R</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part spec" data-abbrev="151" data-meaning="151 Watt-hours capacity">151</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Fabric:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="FAB" data-meaning="Fabric (raw material)">FAB</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part brand" data-abbrev="SUN" data-meaning="Sunbrella (brand)">SUN</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part pattern" data-abbrev="HRTG" data-meaning="Heritage (pattern line)">HRTG</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part fabric" data-abbrev="CHR" data-meaning="Charcoal (color)">CHR</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Protective Cover:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="PRO" data-meaning="Protective Cover">PRO</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part collection" data-abbrev="SOL" data-meaning="Solerno Collection">SOL</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part product" data-abbrev="LOV" data-meaning="Loveseat (2-seater)">LOV</span>
+                    </div>
+                </div>
+
+                <div class="sku-example-row">
+                    <span class="sku-example-label">Heating Element:</span>
+                    <div class="sku-interactive">
+                        <span class="sku-part prefix" data-abbrev="HT" data-meaning="Heat Tech">HT</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part product" data-abbrev="GPH" data-meaning="Graphene (heating element type)">GPH</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part seating" data-abbrev="LS" data-meaning="Lounge Seating">LS</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part component" data-abbrev="SEAT" data-meaning="Seat position">SEAT</span>
+                        <span class="sku-separator">-</span>
+                        <span class="sku-part spec" data-abbrev="G1" data-meaning="Generation 1">G1</span>
+                    </div>
+                </div>
+
+                <h3>SKU Patterns by Category</h3>
+                <table class="data-table">
+                    <tr><th>Category</th><th>Pattern</th><th>Example</th></tr>
+                    <tr><td>Finished Goods</td><td><code>SOL-[PRODUCT]-[FINISH]-[FABRIC]-[SET]</code></td><td class="sku">SOL-LCH-NTK-CBN-ST1</td></tr>
+                    <tr><td>Frames</td><td><code>FR-[COLLECTION]-[PRODUCT]-[FINISH]</code></td><td class="sku">FR-SOL-LCH-NT</td></tr>
+                    <tr><td>Cushions</td><td><code>CSH-[SEATING]-[COMPONENT]-[FABRIC]</code></td><td class="sku">CSH-LS-SEAT-CBN</td></tr>
+                    <tr><td>Cores</td><td><code>COR-[SEATING]-[COMPONENT]</code></td><td class="sku">COR-LS-SEAT</td></tr>
+                    <tr><td>Shells</td><td><code>SHL-[SEATING]-[COMPONENT]-[FABRIC]</code></td><td class="sku">SHL-LS-SEAT-CBN</td></tr>
+                    <tr><td>Heat Tech</td><td><code>HT-[TYPE]-[SPEC]</code></td><td class="sku">HT-PB-G1R-151</td></tr>
+                    <tr><td>Covers</td><td><code>PRO-[COLLECTION]-[PRODUCT]</code></td><td class="sku">PRO-SOL-LCH</td></tr>
+                    <tr><td>Fabrics</td><td><code>FAB-[BRAND]-[PATTERN]-[COLOR]</code></td><td class="sku">FAB-SUN-SPTM-CBN</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Katana Item Type Mappings</h2>
+            </div>
+            <div class="card-body">
+                <table class="data-table">
+                    <tr><th>Outmore Category</th><th>Katana Item Type</th><th>Notes</th></tr>
+                    <tr><td>Finished Goods</td><td><span class="tag tag-mto">Make-to-Order</span></td><td>Configured on Shopify, built on demand</td></tr>
+                    <tr><td>Frames</td><td><span class="tag tag-finished">Subassembly</span></td><td>Pre-built, stocked inventory</td></tr>
+                    <tr><td>Cushions</td><td><span class="tag tag-finished">Subassembly</span></td><td>Also sellable individually</td></tr>
+                    <tr><td>Shells</td><td><span class="tag tag-shell">Contract-Manufactured</span></td><td>Made by external CM partners</td></tr>
+                    <tr><td>Cores</td><td><span class="tag tag-core">Subassembly</span></td><td>Internal only, not sellable</td></tr>
+                    <tr><td>Power Bar Kit</td><td><span class="tag tag-kit">Kit</span></td><td>Always includes charger in box</td></tr>
+                    <tr><td>Fabrics, Foam, Hardware</td><td><span class="tag tag-material">Raw Material</span></td><td>Purchased inventory</td></tr>
+                </table>
+
+                <div class="note note-warning">
+                    <strong>Not Katana Kits:</strong> Swatch Kits and Furniture Sets (Sofa + 2 Chairs) are NOT Katana kits. Swatches are individual items; Sets are Shopify frontend configurations.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEATING TAB -->
+    <div id="seating" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Lounge Seating - Complete Product Line</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>SOL-[PRODUCT]-[FINISH]-[FABRIC]-[SET]</code>
+                </div>
+
+                <!-- Lounge Chair ST1 -->
+                <div class="product-card expanded">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-LCH-NTK-CBN-ST1</span>
+                        <span class="product-name">Lounge Chair, Standard Back (Carbon)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10001</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note">
+                            <strong>ST1 (Set Type 1):</strong> Standard back uses foam-filled back cushion (CSH-LS-BACK).
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-LCH-NTK-CBN-ST1</span>
+                                    <span class="bom-node-desc">Lounge Chair, Carbon, Standard</span>
+                                    <span class="bom-node-part">#10001</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-LCH-NT</span>
+                                            <span class="bom-node-desc">Frame, Lounge Chair, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30001</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node">
+                                        <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-CBN</span>
+                                            <span class="bom-node-desc">Seat Cushion, Carbon</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#40001</span>
+                                        </div>
+                                        <div class="bom-children">
+                                            <div class="bom-node">
+                                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-shell">SHL-LS-SEAT-CBN</span>
+                                                    <span class="bom-node-desc">Shell, Seat, Carbon</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                    <span class="bom-node-part">#50001</span>
+                                                </div>
+                                                <div class="bom-children">
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">FAB-SUN-SPTM-CBN</span>
+                                                            <span class="bom-node-desc">Sunbrella Spectrum Carbon</span>
+                                                            <span class="bom-node-qty">3 sqft</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">LBL-WVN-OM</span>
+                                                            <span class="bom-node-desc">Woven Label, Outmore</span>
+                                                            <span class="bom-node-qty">Qty: 1</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node">
+                                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-core">COR-LS-SEAT</span>
+                                                    <span class="bom-node-desc">Core Insert, Seat</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                    <span class="bom-node-part">#40501</span>
+                                                </div>
+                                                <div class="bom-children">
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">FOM-LS-SEAT</span>
+                                                            <span class="bom-node-desc">Foam, Seat</span>
+                                                            <span class="bom-node-qty">Qty: 1</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-heattech">HT-GPH-LS-SEAT-G1</span>
+                                                            <span class="bom-node-desc">Graphene Heating Element</span>
+                                                            <span class="bom-node-qty">Qty: 1</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">FIL-POLY</span>
+                                                            <span class="bom-node-desc">Polyester Batting</span>
+                                                            <span class="bom-node-qty">0.5 lb</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">FAB-BAR-WPB</span>
+                                                            <span class="bom-node-desc">Waterproof Barrier</span>
+                                                            <span class="bom-node-qty">2 sqft</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="bom-node no-children">
+                                                        <div class="bom-node-header">
+                                                            <span class="bom-node-toggle">▼</span>
+                                                            <span class="bom-node-sku cat-material">HW-GRM-4</span>
+                                                            <span class="bom-node-desc">Snap Grommet #4</span>
+                                                            <span class="bom-node-qty">Qty: 4</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node">
+                                        <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-BACK-CBN</span>
+                                            <span class="bom-node-desc">Back Cushion (Foam), Carbon</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#40002</span>
+                                        </div>
+                                        <div class="bom-children">
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-shell">SHL-LS-BACK-CBN</span>
+                                                    <span class="bom-node-desc">Shell, Back, Carbon</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-core">COR-LS-BACK</span>
+                                                    <span class="bom-node-desc">Core Insert, Back</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node">
+                                        <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit (Gen 1 Refresh)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#70001</span>
+                                        </div>
+                                        <div class="bom-children">
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-heattech">HT-CHG-ADPT-90</span>
+                                                    <span class="bom-node-desc">Charger, 90W Adapter</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                    <span class="bom-node-part">#70002</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lounge Chair ST2 -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-LCH-NTK-IND-ST2</span>
+                        <span class="product-name">Lounge Chair, Pillow Back (Indigo)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10002</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note">
+                            <strong>ST2 (Set Type 2):</strong> Pillow back uses a pillow-style cushion (CSH-LS-PILB) instead of foam back. Different fabric shown (Indigo).
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-LCH-NTK-IND-ST2</span>
+                                    <span class="bom-node-desc">Lounge Chair, Indigo, Pillow Back</span>
+                                    <span class="bom-node-part">#10002</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-LCH-NT</span>
+                                            <span class="bom-node-desc">Frame, Lounge Chair (same frame)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-IND</span>
+                                            <span class="bom-node-desc">Seat Cushion, Indigo</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-PILB-IND</span>
+                                            <span class="bom-node-desc">Pillow Back Cushion, Indigo</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Loveseat -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-LOV-NTK-DOV-ST1</span>
+                        <span class="product-name">Loveseat, Standard (Dove)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10003</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note note-success">
+                            <strong>2-Seater:</strong> Uses 2x of each cushion and 2x power bars.
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-LOV-NTK-DOV-ST1</span>
+                                    <span class="bom-node-desc">Loveseat, Dove, Standard</span>
+                                    <span class="bom-node-part">#10003</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-LOV-NT</span>
+                                            <span class="bom-node-desc">Frame, Loveseat, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30002</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-DOV</span>
+                                            <span class="bom-node-desc">Seat Cushion, Dove</span>
+                                            <span class="bom-node-qty" style="background:#FFC000;color:#000;font-weight:bold;">Qty: 2</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-BACK-DOV</span>
+                                            <span class="bom-node-desc">Back Cushion, Dove</span>
+                                            <span class="bom-node-qty" style="background:#FFC000;color:#000;font-weight:bold;">Qty: 2</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty" style="background:#FFC000;color:#000;font-weight:bold;">Qty: 2</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sofa -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-SOF-NTK-CHR-ST1</span>
+                        <span class="product-name">Sofa, Standard (Heritage Charcoal)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10004</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note note-success">
+                            <strong>3-Seater:</strong> Uses 3x of each cushion and 3x power bars.
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-SOF-NTK-CHR-ST1</span>
+                                    <span class="bom-node-desc">Sofa, Heritage Charcoal, Standard</span>
+                                    <span class="bom-node-part">#10004</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-SOF-NT</span>
+                                            <span class="bom-node-desc">Frame, Sofa, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30003</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-CHR</span>
+                                            <span class="bom-node-desc">Seat Cushion, Heritage Charcoal</span>
+                                            <span class="bom-node-qty" style="background:#FF6B6B;color:#fff;font-weight:bold;">Qty: 3</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-BACK-CHR</span>
+                                            <span class="bom-node-desc">Back Cushion, Heritage Charcoal</span>
+                                            <span class="bom-node-qty" style="background:#FF6B6B;color:#fff;font-weight:bold;">Qty: 3</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty" style="background:#FF6B6B;color:#fff;font-weight:bold;">Qty: 3</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chaise -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-CHS-NTK-SLT-ST1</span>
+                        <span class="product-name">Chaise Lounge (Sailcloth Salt)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10005</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-CHS-NTK-SLT-ST1</span>
+                                    <span class="bom-node-desc">Chaise Lounge, Sailcloth Salt</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-CHS-NT</span>
+                                            <span class="bom-node-desc">Frame, Chaise, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30008</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-CHS-SEAT-SLT</span>
+                                            <span class="bom-node-desc">Chaise Seat Cushion, Salt</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Swivel Chair -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-SVL-NTK-SEA-ST1</span>
+                        <span class="product-name">Swivel Chair (Cast Seaglass)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10006</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-SVL-NTK-SEA-ST1</span>
+                                    <span class="bom-node-desc">Swivel Chair, Cast Seaglass</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-SVL-NT</span>
+                                            <span class="bom-node-desc">Frame, Swivel Chair, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30009</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-SEA</span>
+                                            <span class="bom-node-desc">Seat Cushion, Cast Seaglass</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-LS-BACK-SEA</span>
+                                            <span class="bom-node-desc">Back Cushion, Cast Seaglass</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Heated Ottoman -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-HOT-NTK-ALO-ST1</span>
+                        <span class="product-name">Heated Ottoman (Bliss Aloe)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10007</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note">
+                            <strong>Heated Ottoman:</strong> Ottoman with heating capability. Uses ottoman-specific cushion.
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-HOT-NTK-ALO-ST1</span>
+                                    <span class="bom-node-desc">Heated Ottoman, Bliss Aloe</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-HOT-NT</span>
+                                            <span class="bom-node-desc">Frame, Heated Ottoman, Natural Teak</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30004</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-OTM-SEAT-ALO</span>
+                                            <span class="bom-node-desc">Ottoman Cushion, Bliss Aloe</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DINING TAB -->
+    <div id="dining" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Dining Collection</h2>
+            </div>
+            <div class="card-body">
+                <!-- Dining Arm Chair -->
+                <div class="product-card expanded">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-DAC-NTK-JAV-ST1</span>
+                        <span class="product-name">Dining Arm Chair (Canvas Java)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10008</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-DAC-NTK-JAV-ST1</span>
+                                    <span class="bom-node-desc">Dining Arm Chair, Canvas Java</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-DAC-NT</span>
+                                            <span class="bom-node-desc">Frame, Dining Arm Chair</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30010</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-DN-SEAT-JAV</span>
+                                            <span class="bom-node-desc">Dining Seat Cushion, Java</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dining Side Chair -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SOL-DCH-NTK-SBL-ST1</span>
+                        <span class="product-name">Dining Side Chair (Heritage Sable)</span>
+                        <span class="tag tag-mto">Make-to-Order</span>
+                        <span class="product-part">#10009</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-finished">SOL-DCH-NTK-SBL-ST1</span>
+                                    <span class="bom-node-desc">Dining Side Chair, Heritage Sable</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-frame">FR-SOL-DCH-NT</span>
+                                            <span class="bom-node-desc">Frame, Dining Side Chair</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#30011</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-cushion">CSH-DN-SEAT-SBL</span>
+                                            <span class="bom-node-desc">Dining Seat Cushion, Sable</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                            <span class="bom-node-desc">Power Bar Kit</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Tables (Non-Heated, Frame Only)</h2>
+            </div>
+            <div class="card-body">
+                <div class="note">
+                    <strong>No Cushions or Power:</strong> Tables have no heating. SKU = Frame SKU directly.
+                </div>
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th><th>Category</th></tr>
+                    <tr><td class="sku">FR-SOL-CTB-NT</td><td>Coffee Table, Natural Teak</td><td>#30006</td><td><span class="tag tag-frame">Frame</span></td></tr>
+                    <tr><td class="sku">FR-SOL-STB-NT</td><td>Side Table, Natural Teak</td><td>#30007</td><td><span class="tag tag-frame">Frame</span></td></tr>
+                    <tr><td class="sku">FR-SOL-SDT-NT</td><td>Square Dining Table, Natural Teak</td><td>#30012</td><td><span class="tag tag-frame">Frame</span></td></tr>
+                    <tr><td class="sku">FR-SOL-RDT-NT</td><td>Rectangle Dining Table, Natural Teak</td><td>#30013</td><td><span class="tag tag-frame">Frame</span></td></tr>
+                    <tr><td class="sku">FR-SOL-OTM-NT</td><td>Ottoman (Non-Heated), Natural Teak</td><td>#30005</td><td><span class="tag tag-frame">Frame</span></td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSHIONS TAB -->
+    <div id="cushions" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Cushion Assembly Structure</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>CSH-[SEATING]-[COMPONENT]-[FABRIC]</code>
+                </div>
+
+                <div class="note">
+                    <strong>Cushion = Shell + Core:</strong> Every cushion is assembled from a fabric Shell (exterior) and a Core Insert (heated interior). Shells are fabric-specific; Cores are universal.
+                </div>
+
+                <div class="diagram-container">
+                    <pre class="mermaid">
+flowchart LR
+    subgraph Cushion["Cushion Assembly"]
+        CSH["CSH-LS-SEAT-CBN<br/>Complete Cushion"]
+    end
+
+    subgraph Parts["Components"]
+        SHL["SHL-LS-SEAT-CBN<br/>Shell (Fabric Cover)"]
+        COR["COR-LS-SEAT<br/>Core Insert (Heated)"]
+    end
+
+    CSH --> SHL
+    CSH --> COR
+
+    style CSH fill:#70AD47,color:#fff
+    style SHL fill:#A9D18E,color:#000
+    style COR fill:#9DC3E6,color:#000
+                    </pre>
+                </div>
+
+                <!-- Seat Cushion Full -->
+                <div class="product-card expanded">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">CSH-LS-SEAT-CBN</span>
+                        <span class="product-name">Seat Cushion (Carbon) - Full BOM</span>
+                        <span class="tag tag-cushion">Cushion</span>
+                        <span class="product-part">#40001</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note note-success">
+                            <strong>Sellable:</strong> Cushions can be sold individually for replacements or upgrades.
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-cushion">CSH-LS-SEAT-CBN</span>
+                                    <span class="bom-node-desc">Seat Cushion, Carbon</span>
+                                    <span class="bom-node-part">#40001</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node">
+                                        <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-shell">SHL-LS-SEAT-CBN</span>
+                                            <span class="bom-node-desc">Shell, Seat, Carbon</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#50001</span>
+                                        </div>
+                                        <div class="bom-children">
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">FAB-SUN-SPTM-CBN</span>
+                                                    <span class="bom-node-desc">Sunbrella Spectrum Carbon</span>
+                                                    <span class="bom-node-qty">3 sqft</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">LBL-WVN-OM</span>
+                                                    <span class="bom-node-desc">Woven Label, Outmore</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node">
+                                        <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-core">COR-LS-SEAT</span>
+                                            <span class="bom-node-desc">Core Insert, Seat (Heated)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#40501</span>
+                                        </div>
+                                        <div class="bom-children">
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">FOM-LS-SEAT</span>
+                                                    <span class="bom-node-desc">Foam, Lounge Seating Seat</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-heattech">HT-GPH-LS-SEAT-G1</span>
+                                                    <span class="bom-node-desc">Graphene Heating Element, Gen 1</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">FIL-POLY</span>
+                                                    <span class="bom-node-desc">Polyester Batting</span>
+                                                    <span class="bom-node-qty">0.5 lb</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">FAB-BAR-WPB</span>
+                                                    <span class="bom-node-desc">Barrier, Waterproof Black</span>
+                                                    <span class="bom-node-qty">2 sqft</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">FAB-BAR-MSH</span>
+                                                    <span class="bom-node-desc">Barrier, Mesh</span>
+                                                    <span class="bom-node-qty">1 sqft</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">HW-GRM-4</span>
+                                                    <span class="bom-node-desc">Snap Grommet #4</span>
+                                                    <span class="bom-node-qty">Qty: 4</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">HW-CRDG</span>
+                                                    <span class="bom-node-desc">Cord Grip</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                            <div class="bom-node no-children">
+                                                <div class="bom-node-header">
+                                                    <span class="bom-node-toggle">▼</span>
+                                                    <span class="bom-node-sku cat-material">HW-CRDN</span>
+                                                    <span class="bom-node-desc">Cord Grip Nut</span>
+                                                    <span class="bom-node-qty">Qty: 1</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Back Cushion -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">CSH-LS-BACK-CBN</span>
+                        <span class="product-name">Back Cushion (Carbon)</span>
+                        <span class="tag tag-cushion">Cushion</span>
+                        <span class="product-part">#40002</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-cushion">CSH-LS-BACK-CBN</span>
+                                    <span class="bom-node-desc">Back Cushion (Foam), Carbon</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-shell">SHL-LS-BACK-CBN</span>
+                                            <span class="bom-node-desc">Shell, Back, Carbon</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#50002</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-core">COR-LS-BACK</span>
+                                            <span class="bom-node-desc">Core Insert, Back</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#40502</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pillow Back Cushion -->
+                <div class="product-card">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">CSH-LS-PILB-IND</span>
+                        <span class="product-name">Pillow Back Cushion (Indigo)</span>
+                        <span class="tag tag-cushion">Cushion</span>
+                        <span class="product-part">#40003</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="note">
+                            <strong>Used in ST2:</strong> This pillow-style back replaces the foam back in Set Type 2 configurations.
+                        </div>
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-cushion">CSH-LS-PILB-IND</span>
+                                    <span class="bom-node-desc">Pillow Back Cushion, Indigo</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-shell">SHL-LS-PILB-IND</span>
+                                            <span class="bom-node-desc">Shell, Pillow Back, Indigo</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#50003</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-core">COR-LS-PILB</span>
+                                            <span class="bom-node-desc">Core Insert, Pillow Back</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#40503</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPONENTS TAB -->
+    <div id="components" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Shells (Contract-Manufactured)</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>SHL-[SEATING]-[COMPONENT]-[FABRIC]</code>
+                </div>
+
+                <div class="note">
+                    <strong>Contract Manufactured:</strong> Shells are made by external partners. Outmore provides: Fabric + Label. CM provides: Zipper + Thread.
+                </div>
+
+                <div class="note note-success">
+                    <strong>Sellable as Spare Parts:</strong> Customers can buy replacement shells if their fabric wears out.
+                </div>
+
+                <div class="product-card expanded">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">SHL-LS-SEAT-CBN</span>
+                        <span class="product-name">Seat Shell (Carbon) - Full BOM</span>
+                        <span class="tag tag-shell">Shell</span>
+                        <span class="product-part">#50001</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-shell">SHL-LS-SEAT-CBN</span>
+                                    <span class="bom-node-desc">Shell, Seat, Carbon</span>
+                                    <span class="bom-node-part">#50001</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-material">FAB-SUN-SPTM-CBN</span>
+                                            <span class="bom-node-desc">Sunbrella Spectrum Carbon</span>
+                                            <span class="bom-node-qty">3 sqft</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-material">LBL-WVN-OM</span>
+                                            <span class="bom-node-desc">Woven Label, Outmore</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku" style="background:#999;">CM-ZIP</span>
+                                            <span class="bom-node-desc">(Zipper - Provided by CM)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku" style="background:#999;">CM-THR</span>
+                                            <span class="bom-node-desc">(Thread - Provided by CM)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>All Shell SKUs</h3>
+                <table class="data-table">
+                    <tr><th>Component</th><th>Example SKU (Carbon)</th><th>Part # Range</th></tr>
+                    <tr><td>Seat Shell</td><td class="sku">SHL-LS-SEAT-CBN</td><td>#50001-50016</td></tr>
+                    <tr><td>Back Shell</td><td class="sku">SHL-LS-BACK-CBN</td><td>#50017-50032</td></tr>
+                    <tr><td>Pillow Back Shell</td><td class="sku">SHL-LS-PILB-CBN</td><td>#50033-50048</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Core Inserts (Internal Subassembly)</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>COR-[SEATING]-[COMPONENT]</code>
+                    <br><small style="opacity:0.8;">Note: No fabric code - cores are universal (same core works with any fabric shell)</small>
+                </div>
+
+                <div class="note note-warning">
+                    <strong>NOT Sellable:</strong> Core inserts are internal subassemblies only. NOT sold to customers.
+                </div>
+
+                <h3>All Core Insert SKUs</h3>
+                <table class="data-table">
+                    <tr><th>Component</th><th>SKU</th><th>Part #</th><th>Heating Element</th></tr>
+                    <tr><td>Seat Core</td><td class="sku">COR-LS-SEAT</td><td>#40501</td><td class="sku">HT-GPH-LS-SEAT-G1</td></tr>
+                    <tr><td>Back Core</td><td class="sku">COR-LS-BACK</td><td>#40502</td><td class="sku">HT-GPH-LS-BACK-G1</td></tr>
+                    <tr><td>Pillow Back Core</td><td class="sku">COR-LS-PILB</td><td>#40503</td><td class="sku">HT-GPH-LS-PILB-G1</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Frames</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>FR-[COLLECTION]-[PRODUCT]-[FINISH]</code>
+                </div>
+
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th></tr>
+                    <tr><td class="sku">FR-SOL-LCH-NT</td><td>Frame, Lounge Chair, Natural Teak</td><td>#30001</td></tr>
+                    <tr><td class="sku">FR-SOL-LOV-NT</td><td>Frame, Loveseat, Natural Teak</td><td>#30002</td></tr>
+                    <tr><td class="sku">FR-SOL-SOF-NT</td><td>Frame, Sofa, Natural Teak</td><td>#30003</td></tr>
+                    <tr><td class="sku">FR-SOL-HOT-NT</td><td>Frame, Heated Ottoman, Natural Teak</td><td>#30004</td></tr>
+                    <tr><td class="sku">FR-SOL-OTM-NT</td><td>Frame, Ottoman (Non-Heated), Natural Teak</td><td>#30005</td></tr>
+                    <tr><td class="sku">FR-SOL-CTB-NT</td><td>Frame, Coffee Table, Natural Teak</td><td>#30006</td></tr>
+                    <tr><td class="sku">FR-SOL-STB-NT</td><td>Frame, Side Table, Natural Teak</td><td>#30007</td></tr>
+                    <tr><td class="sku">FR-SOL-CHS-NT</td><td>Frame, Chaise, Natural Teak</td><td>#30008</td></tr>
+                    <tr><td class="sku">FR-SOL-SVL-NT</td><td>Frame, Swivel Chair, Natural Teak</td><td>#30009</td></tr>
+                    <tr><td class="sku">FR-SOL-DAC-NT</td><td>Frame, Dining Arm Chair, Natural Teak</td><td>#30010</td></tr>
+                    <tr><td class="sku">FR-SOL-DCH-NT</td><td>Frame, Dining Side Chair, Natural Teak</td><td>#30011</td></tr>
+                    <tr><td class="sku">FR-SOL-SDT-NT</td><td>Frame, Square Dining Table, Natural Teak</td><td>#30012</td></tr>
+                    <tr><td class="sku">FR-SOL-RDT-NT</td><td>Frame, Rectangle Dining Table, Natural Teak</td><td>#30013</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEAT TECH TAB -->
+    <div id="heattech" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Power Bar Kit (Katana Kit)</h2>
+            </div>
+            <div class="card-body">
+                <div class="note note-success">
+                    <strong>This IS a Katana Kit:</strong> The charger is always included in the box with the power bar. Kit = Power Bar Unit + Charger bundled together.
+                </div>
+
+                <div class="product-card expanded">
+                    <div class="product-header" onclick="toggleProduct(this)">
+                        <span class="product-sku">HT-PB-G1R-151</span>
+                        <span class="product-name">Power Bar Kit (Gen 1 Refresh, 151Wh)</span>
+                        <span class="tag tag-kit">Kit</span>
+                        <span class="product-part">#70001</span>
+                        <span class="product-toggle">▼</span>
+                    </div>
+                    <div class="product-body">
+                        <div class="bom-tree">
+                            <div class="bom-node">
+                                <div class="bom-node-header" onclick="toggleBomNode(this)">
+                                    <span class="bom-node-toggle">▼</span>
+                                    <span class="bom-node-sku cat-heattech">HT-PB-G1R-151</span>
+                                    <span class="bom-node-desc">Power Bar Kit</span>
+                                    <span class="bom-node-part">#70001</span>
+                                </div>
+                                <div class="bom-children">
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-PB-UNIT-G1R</span>
+                                            <span class="bom-node-desc">Power Bar Unit (Gen 1 Refresh)</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                        </div>
+                                    </div>
+                                    <div class="bom-node no-children">
+                                        <div class="bom-node-header">
+                                            <span class="bom-node-toggle">▼</span>
+                                            <span class="bom-node-sku cat-heattech">HT-CHG-ADPT-90</span>
+                                            <span class="bom-node-desc">Charger, 90W Adapter</span>
+                                            <span class="bom-node-qty">Qty: 1</span>
+                                            <span class="bom-node-part">#70002</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Heat Tech Accessories</h2>
+            </div>
+            <div class="card-body">
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th><th>Sellable</th></tr>
+                    <tr><td class="sku">HT-CHG-ADPT-90</td><td>Charging Adapter, 90W</td><td>#70002</td><td>Yes (standalone)</td></tr>
+                    <tr><td class="sku">HT-MNT-G1</td><td>Mount, Gen 1 (Receiver Plate)</td><td>#70003</td><td>Yes</td></tr>
+                    <tr><td class="sku">HT-MNT-UNI</td><td>Mount, Universal</td><td>#70004</td><td>Yes</td></tr>
+                    <tr><td class="sku">HT-CHG-CRT-20</td><td>Charging Cart, 20 Devices</td><td>#70005</td><td>Yes</td></tr>
+                    <tr><td class="sku">HT-CHG-SPLT-2</td><td>Power Splitter, 2-Way</td><td>#70006</td><td>Yes</td></tr>
+                    <tr><td class="sku">HT-CHG-SPLT-3</td><td>Power Splitter, 3-Way</td><td>#70007</td><td>Yes</td></tr>
+                    <tr><td class="sku">HT-CHG-SPLT-4</td><td>Power Splitter, 4-Way</td><td>#70008</td><td>Yes</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Graphene Heating Elements (Raw Materials)</h2>
+            </div>
+            <div class="card-body">
+                <div class="note note-warning">
+                    <strong>NOT Sellable:</strong> Heating elements are raw materials used in core inserts.
+                </div>
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th><th>Used In</th></tr>
+                    <tr><td class="sku">HT-GPH-LS-SEAT-G1</td><td>Graphene Heating Element, Seat, Gen 1</td><td>#70009</td><td>COR-LS-SEAT</td></tr>
+                    <tr><td class="sku">HT-GPH-LS-BACK-G1</td><td>Graphene Heating Element, Back, Gen 1</td><td>#70010</td><td>COR-LS-BACK</td></tr>
+                    <tr><td class="sku">HT-GPH-LS-PILB-G1</td><td>Graphene Heating Element, Pillow Back, Gen 1</td><td>#70011</td><td>COR-LS-PILB</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACCESSORIES TAB -->
+    <div id="accessories" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Protective Covers</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>PRO-[COLLECTION]-[PRODUCT]</code>
+                </div>
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th></tr>
+                    <tr><td class="sku">PRO-SOL-LCH</td><td>Protective Cover, Lounge Chair</td><td>#60001</td></tr>
+                    <tr><td class="sku">PRO-SOL-LOV</td><td>Protective Cover, Loveseat</td><td>#60002</td></tr>
+                    <tr><td class="sku">PRO-SOL-SOF</td><td>Protective Cover, Sofa</td><td>#60003</td></tr>
+                    <tr><td class="sku">PRO-SOL-HOT</td><td>Protective Cover, Heated Ottoman</td><td>#60004</td></tr>
+                    <tr><td class="sku">PRO-SOL-OTM</td><td>Protective Cover, Ottoman</td><td>#60005</td></tr>
+                    <tr><td class="sku">PRO-SOL-CHS</td><td>Protective Cover, Chaise</td><td>#60006</td></tr>
+                    <tr><td class="sku">PRO-SOL-SVL</td><td>Protective Cover, Swivel Chair</td><td>#60007</td></tr>
+                    <tr><td class="sku">PRO-SOL-DAC</td><td>Protective Cover, Dining Arm Chair</td><td>#60008</td></tr>
+                    <tr><td class="sku">PRO-SOL-DCH</td><td>Protective Cover, Dining Side Chair</td><td>#60009</td></tr>
+                    <tr><td class="sku">PRO-SOL-CTB</td><td>Protective Cover, Coffee Table</td><td>#60010</td></tr>
+                    <tr><td class="sku">PRO-SOL-STB</td><td>Protective Cover, Side Table</td><td>#60011</td></tr>
+                    <tr><td class="sku">PRO-SOL-SDT</td><td>Protective Cover, Square Dining Table</td><td>#60012</td></tr>
+                    <tr><td class="sku">PRO-SOL-RDT</td><td>Protective Cover, Rectangle Dining Table</td><td>#60013</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Throws</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>ACC-THRW-[FABRIC]</code>
+                </div>
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th></tr>
+                    <tr><td class="sku">ACC-THRW-ALO</td><td>Sunbrella Signature Throw, Bliss Aloe</td><td>#80001</td></tr>
+                    <tr><td class="sku">ACC-THRW-IND</td><td>Sunbrella Signature Throw, Spectrum Indigo</td><td>#80002</td></tr>
+                    <tr><td class="sku">ACC-THRW-CBN</td><td>Sunbrella Signature Throw, Spectrum Carbon</td><td>#80003</td></tr>
+                    <tr><td class="sku">ACC-THRW-DOV</td><td>Sunbrella Signature Throw, Spectrum Dove</td><td>#80004</td></tr>
+                    <tr><td class="sku">ACC-THRW-CHR</td><td>Sunbrella Signature Throw, Heritage Charcoal</td><td>#80005</td></tr>
+                    <tr><td class="sku">ACC-THRW-SLT</td><td>Sunbrella Signature Throw, Sailcloth Salt</td><td>#80006</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Care Kits & Swatch Kits</h2>
+            </div>
+            <div class="card-body">
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th></tr>
+                    <tr><td class="sku">ACC-CARE-TEAK</td><td>Teak Care Kit</td><td>#80007</td></tr>
+                    <tr><td class="sku">ACC-CARE-SUN</td><td>Sunbrella Care Kit</td><td>#80008</td></tr>
+                </table>
+
+                <div class="note note-warning" style="margin-top:20px;">
+                    <strong>Swatch Kits are NOT Katana Kits:</strong> Customers select individual fabric swatches on Shopify. These are NOT bundled together in Katana inventory.
+                </div>
+                <table class="data-table">
+                    <tr><th>SKU</th><th>Description</th><th>Part #</th></tr>
+                    <tr><td class="sku">SW-KIT-SM</td><td>Swatch Kit, Small (Individual items)</td><td>#80009</td></tr>
+                    <tr><td class="sku">SW-KIT-LG</td><td>Swatch Kit, Large (Individual items)</td><td>#80010</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- FABRICS TAB -->
+    <div id="fabrics" class="tab-content">
+        <div class="card">
+            <div class="card-header" onclick="toggleCard(this)">
+                <span class="toggle">▼</span>
+                <h2>Sunbrella Fabric Reference (16 Colors)</h2>
+            </div>
+            <div class="card-body">
+                <div class="pattern-box">
+                    <strong>SKU Pattern:</strong> <code>FAB-SUN-[PATTERN]-[COLOR]</code>
+                </div>
+
+                <table class="data-table">
+                    <tr><th>Code</th><th>SKU</th><th>Pattern</th><th>Full Name</th></tr>
+                    <tr><td><strong>CBN</strong></td><td class="sku">FAB-SUN-SPTM-CBN</td><td>Spectrum</td><td>Sunbrella Spectrum Carbon</td></tr>
+                    <tr><td><strong>IND</strong></td><td class="sku">FAB-SUN-SPTM-IND</td><td>Spectrum</td><td>Sunbrella Spectrum Indigo</td></tr>
+                    <tr><td><strong>DOV</strong></td><td class="sku">FAB-SUN-SPTM-DOV</td><td>Spectrum</td><td>Sunbrella Spectrum Dove</td></tr>
+                    <tr><td><strong>CHR</strong></td><td class="sku">FAB-SUN-HRTG-CHR</td><td>Heritage</td><td>Sunbrella Heritage Charcoal</td></tr>
+                    <tr><td><strong>LEF</strong></td><td class="sku">FAB-SUN-HRTG-LEF</td><td>Heritage</td><td>Sunbrella Heritage Leaf</td></tr>
+                    <tr><td><strong>SBL</strong></td><td class="sku">FAB-SUN-HRTG-SBL</td><td>Heritage</td><td>Sunbrella Heritage Sable</td></tr>
+                    <tr><td><strong>SLT</strong></td><td class="sku">FAB-SUN-SLCL-SLT</td><td>Sailcloth</td><td>Sunbrella Sailcloth Salt</td></tr>
+                    <tr><td><strong>SAH</strong></td><td class="sku">FAB-SUN-SLCL-SAH</td><td>Sailcloth</td><td>Sunbrella Sailcloth Sahara</td></tr>
+                    <tr><td><strong>GUL</strong></td><td class="sku">FAB-SUN-SLCL-GUL</td><td>Sailcloth</td><td>Sunbrella Sailcloth Seagull</td></tr>
+                    <tr><td><strong>BSQ</strong></td><td class="sku">FAB-SUN-CAST-BSQ</td><td>Cast</td><td>Sunbrella Cast Bisque</td></tr>
+                    <tr><td><strong>SEA</strong></td><td class="sku">FAB-SUN-CAST-SEA</td><td>Cast</td><td>Sunbrella Cast Seaglass</td></tr>
+                    <tr><td><strong>SND</strong></td><td class="sku">FAB-SUN-CAST-SND</td><td>Cast</td><td>Sunbrella Cast Sand</td></tr>
+                    <tr><td><strong>ALO</strong></td><td class="sku">FAB-SUN-BLIS-ALO</td><td>Bliss</td><td>Sunbrella Bliss Aloe</td></tr>
+                    <tr><td><strong>JAV</strong></td><td class="sku">FAB-SUN-CANV-JAV</td><td>Canvas</td><td>Sunbrella Canvas Java</td></tr>
+                    <tr><td><strong>DEW</strong></td><td class="sku">FAB-SUN-EXHL-DEW</td><td>Exhale</td><td>Sunbrella Exhale Dewdrop</td></tr>
+                    <tr><td><strong>EMB</strong></td><td class="sku">FAB-SUN-EXHL-EMB</td><td>Exhale</td><td>Sunbrella Exhale Ember</td></tr>
+                </table>
+
+                <h3 style="margin-top:30px;">How Fabrics Flow Through SKUs</h3>
+                <div class="note">
+                    <strong>Fabric code appears in:</strong> Finished Goods, Cushions, Shells, and Throws. Cores and Frames have NO fabric code (they're universal).
+                </div>
+
+                <div class="diagram-container">
+                    <pre class="mermaid">
+flowchart LR
+    FAB["FAB-SUN-SPTM-CBN<br/>Raw Fabric"]
+    SHL["SHL-LS-SEAT-CBN<br/>Shell"]
+    CSH["CSH-LS-SEAT-CBN<br/>Cushion"]
+    FG["SOL-LCH-NTK-CBN-ST1<br/>Finished Good"]
+
+    FAB -->|"Used in"| SHL
+    SHL -->|"Part of"| CSH
+    CSH -->|"Part of"| FG
+
+    style FAB fill:#F4B183,color:#000
+    style SHL fill:#A9D18E,color:#000
+    style CSH fill:#70AD47,color:#fff
+    style FG fill:#2F5496,color:#fff
+                    </pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: { useMaxWidth: true, htmlLabels: true }
+        });
+
+        // ============================================
+        // SKU TOOLTIP FUNCTIONALITY
+        // ============================================
+
+        // Create tooltip element
+        const tooltip = document.createElement('div');
+        tooltip.className = 'sku-tooltip';
+        tooltip.innerHTML = '<span class="abbrev"></span> = <span class="meaning"></span><div class="arrow"></div>';
+        document.body.appendChild(tooltip);
+
+        // Abbreviation glossary (comprehensive)
+        const glossary = {
+            // Prefixes / Categories
+            'SOL': 'Solerno Collection',
+            'FR': 'Frame',
+            'CSH': 'Cushion (complete assembly)',
+            'COR': 'Core Insert (heated interior)',
+            'SHL': 'Shell (fabric cover)',
+            'HT': 'Heat Tech (powered products)',
+            'PRO': 'Protective Cover',
+            'FAB': 'Fabric (raw material)',
+            'ACC': 'Accessory',
+            'SW': 'Swatch',
+            'LBL': 'Label',
+            'FOM': 'Foam',
+            'FIL': 'Fill / Batting',
+            'HW': 'Hardware',
+
+            // Products
+            'LCH': 'Lounge Chair',
+            'LOV': 'Loveseat (2-seater)',
+            'SOF': 'Sofa (3-seater)',
+            'CHS': 'Chaise Lounge',
+            'SVL': 'Swivel Chair',
+            'HOT': 'Heated Ottoman',
+            'OTM': 'Ottoman (non-heated)',
+            'DAC': 'Dining Arm Chair',
+            'DCH': 'Dining Side Chair',
+            'CTB': 'Coffee Table',
+            'STB': 'Side Table',
+            'SDT': 'Square Dining Table',
+            'RDT': 'Rectangle Dining Table',
+            'PB': 'Power Bar (battery unit)',
+            'CHG': 'Charger',
+            'GPH': 'Graphene (heating element)',
+            'MNT': 'Mount',
+            'SPLT': 'Splitter',
+            'CRT': 'Cart',
+            'THRW': 'Throw Blanket',
+            'CARE': 'Care Kit',
+            'KIT': 'Kit',
+
+            // Finishes
+            'NTK': 'Natural Teak (wood finish)',
+            'NT': 'Natural Teak',
+
+            // Seating Types
+            'LS': 'Lounge Seating',
+            'DN': 'Dining',
+
+            // Components
+            'SEAT': 'Seat (cushion position)',
+            'BACK': 'Back (cushion position)',
+            'PILB': 'Pillow Back (ST2 style)',
+
+            // Set Types
+            'ST1': 'Set Type 1 (Standard foam back)',
+            'ST2': 'Set Type 2 (Pillow back)',
+
+            // Fabrics - Sunbrella Colors
+            'CBN': 'Carbon (Spectrum Carbon)',
+            'IND': 'Indigo (Spectrum Indigo)',
+            'DOV': 'Dove (Spectrum Dove)',
+            'CHR': 'Charcoal (Heritage Charcoal)',
+            'LEF': 'Leaf (Heritage Leaf)',
+            'SBL': 'Sable (Heritage Sable)',
+            'SLT': 'Salt (Sailcloth Salt)',
+            'SAH': 'Sahara (Sailcloth Sahara)',
+            'GUL': 'Seagull (Sailcloth Seagull)',
+            'BSQ': 'Bisque (Cast Bisque)',
+            'SEA': 'Seaglass (Cast Seaglass)',
+            'SND': 'Sand (Cast Sand)',
+            'ALO': 'Aloe (Bliss Aloe)',
+            'JAV': 'Java (Canvas Java)',
+            'DEW': 'Dewdrop (Exhale Dewdrop)',
+            'EMB': 'Ember (Exhale Ember)',
+
+            // Fabric Patterns
+            'SUN': 'Sunbrella (brand)',
+            'SPTM': 'Spectrum (pattern line)',
+            'HRTG': 'Heritage (pattern line)',
+            'SLCL': 'Sailcloth (pattern line)',
+            'CAST': 'Cast (pattern line)',
+            'BLIS': 'Bliss (pattern line)',
+            'CANV': 'Canvas (pattern line)',
+            'EXHL': 'Exhale (pattern line)',
+
+            // Heat Tech Specs
+            'G1': 'Generation 1',
+            'G1R': 'Generation 1 Refresh',
+            '151': '151 Watt-hours (battery capacity)',
+            '90': '90 Watts (charger power)',
+            'ADPT': 'Adapter',
+            'UNI': 'Universal',
+            '2': '2-way',
+            '3': '3-way',
+            '4': '4-way',
+            '20': '20 devices (cart capacity)',
+
+            // Materials
+            'WPB': 'Waterproof Black (barrier)',
+            'MSH': 'Mesh (barrier)',
+            'BAR': 'Barrier',
+            'POLY': 'Polyester',
+            'WVN': 'Woven',
+            'OM': 'Outmore (brand)',
+            'GRM': 'Grommet',
+            'CRDG': 'Cord Grip',
+            'CRDN': 'Cord Grip Nut'
+        };
+
+        // Show tooltip
+        function showTooltip(element, e) {
+            const abbrev = element.dataset.abbrev;
+            const meaning = element.dataset.meaning || glossary[abbrev] || 'Unknown';
+
+            tooltip.querySelector('.abbrev').textContent = abbrev;
+            tooltip.querySelector('.meaning').textContent = meaning;
+
+            // Position tooltip
+            const rect = element.getBoundingClientRect();
+            tooltip.style.left = (rect.left + rect.width / 2 - tooltip.offsetWidth / 2) + 'px';
+            tooltip.style.top = (rect.top - tooltip.offsetHeight - 10) + 'px';
+
+            // Make sure tooltip stays on screen
+            const tooltipRect = tooltip.getBoundingClientRect();
+            if (tooltipRect.left < 10) {
+                tooltip.style.left = '10px';
+            }
+            if (tooltipRect.right > window.innerWidth - 10) {
+                tooltip.style.left = (window.innerWidth - tooltip.offsetWidth - 10) + 'px';
+            }
+            if (tooltipRect.top < 10) {
+                tooltip.style.top = (rect.bottom + 10) + 'px';
+                tooltip.querySelector('.arrow').style.cssText = 'top: -6px; bottom: auto; border-top: none; border-bottom: 6px solid #1a1a2e;';
+            } else {
+                tooltip.querySelector('.arrow').style.cssText = '';
+            }
+
+            tooltip.classList.add('visible');
+        }
+
+        // Hide tooltip
+        function hideTooltip() {
+            tooltip.classList.remove('visible');
+        }
+
+        // Attach tooltip events to all sku-part elements
+        document.querySelectorAll('.sku-part').forEach(part => {
+            part.addEventListener('mouseenter', (e) => showTooltip(part, e));
+            part.addEventListener('mouseleave', hideTooltip);
+        });
+
+        // Also add tooltips to SKU text in BOM trees
+        function addTooltipsToSkus() {
+            document.querySelectorAll('.bom-node-sku, .product-sku, .sku').forEach(el => {
+                if (el.dataset.tooltipProcessed) return;
+                el.dataset.tooltipProcessed = 'true';
+
+                el.addEventListener('mouseenter', (e) => {
+                    const skuText = el.textContent.trim();
+                    const parts = skuText.split('-');
+
+                    // Create combined meaning from all parts
+                    const meanings = parts.map(p => glossary[p]).filter(Boolean);
+                    if (meanings.length > 0) {
+                        tooltip.querySelector('.abbrev').textContent = skuText;
+                        tooltip.querySelector('.meaning').textContent = meanings.join(' → ');
+
+                        const rect = el.getBoundingClientRect();
+                        tooltip.style.left = (rect.left + rect.width / 2 - 140) + 'px';
+                        tooltip.style.top = (rect.top - 60) + 'px';
+                        tooltip.classList.add('visible');
+                    }
+                });
+                el.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        // Run on load and after tab switches
+        addTooltipsToSkus();
+
+        // Tab Navigation
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            // Re-render mermaid and add tooltips
+            setTimeout(() => {
+                mermaid.init(undefined, document.querySelectorAll('#' + tabId + ' .mermaid'));
+                addTooltipsToSkus();
+            }, 100);
+        }
+
+        // Card Toggle
+        function toggleCard(header) {
+            header.closest('.card').classList.toggle('collapsed');
+        }
+
+        // Product Card Toggle
+        function toggleProduct(header) {
+            header.closest('.product-card').classList.toggle('expanded');
+        }
+
+        // BOM Node Toggle
+        function toggleBomNode(header) {
+            header.closest('.bom-node').classList.toggle('collapsed');
+        }
+
+        // Expand/Collapse All
+        function expandAllTrees() {
+            document.querySelectorAll('.bom-node.collapsed').forEach(el => el.classList.remove('collapsed'));
+            document.querySelectorAll('.product-card:not(.expanded)').forEach(el => el.classList.add('expanded'));
+        }
+
+        function collapseAllTrees() {
+            document.querySelectorAll('.bom-node:not(.no-children)').forEach(el => el.classList.add('collapsed'));
+            document.querySelectorAll('.product-card.expanded').forEach(el => el.classList.remove('expanded'));
+        }
+
+        function expandAllCards() {
+            document.querySelectorAll('.card.collapsed').forEach(el => el.classList.remove('collapsed'));
+            document.querySelectorAll('.product-card:not(.expanded)').forEach(el => el.classList.add('expanded'));
+        }
+
+        function collapseAllCards() {
+            document.querySelectorAll('.card:not(.collapsed)').forEach(el => el.classList.add('collapsed'));
+            document.querySelectorAll('.product-card.expanded').forEach(el => el.classList.remove('expanded'));
+        }
+    </script>
+
+    <footer>
+        <p><strong>Outmore Living SKU Schema v5.0</strong></p>
+        <p>Interactive BOM Explorer for Katana MRP | Generated February 4, 2026</p>
+        <p><small>Open in any modern browser. Click headers to expand/collapse. Use buttons for batch operations.</small></p>
+    </footer>
+</body>
+</html>
